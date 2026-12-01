@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Wayfaring
+## Notes: Explore achievement tracker with quickest-route help, map pins, an arrow, and group sharing. Type /wayfaring.
+## Author: Remedyxz
+## Version: 3.5.0
+## IconTexture: Interface\AddOns\Wayfaring\icon.tga
+## SavedVariables: WayfaringDB
+
+Data.lua
+DataMap.lua
+DataOverlay.lua
+Wayfaring.lua
