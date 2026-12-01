@@ -16,6 +16,14 @@ local Refresh
 
 local function Say(msg) print("|cff00ccffWayfaring:|r " .. msg) end
 
+-- Wayfaring is being merged into Headway. When Headway is loaded it does all of this itself (the missing
+-- subzone list, the arrow, routes), so Wayfaring steps aside: no window, no arrow, no learning and no group
+-- messages, so the two never draw over each other. Its saved spots stay untouched for Headway to import.
+local HEADWAY_NOTE = "Wayfaring is now part of Headway. Find Headway on CurseForge, or at github.com/MrSelkies/Headway."
+local function Retired()
+  return QuestRouteCore ~= nil
+end
+
 ------------------------------------------------------------
 -- Achievement data
 ------------------------------------------------------------
@@ -545,6 +553,7 @@ end
 local function QueueSend(text) outq[#outq + 1] = text end
 
 local function Learn()
+  if Retired() then return end
   local sub = GetSubZoneText()
   if not sub or sub == "" or not db then return end
   local m = C_Map.GetBestMapForUnit("player")
@@ -623,6 +632,7 @@ end
 
 -- Send one queued message at a time (avoids throttling)
 C_Timer.NewTicker(0.25, function()
+  if Retired() then return end
   local ch = Channel()
   local msg = table.remove(outq, 1)
   if msg and ch then C_ChatInfo.SendAddonMessage(PREFIX, msg, ch) end
@@ -661,7 +671,7 @@ tinsert(UISpecialFrames, "WayfaringFrame") -- Esc closes
 
 local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 title:SetPoint("TOP", 0, -18)
-title:SetText("Wayfaring")
+title:SetText("Wayfaring  |cffffd100(now part of Headway)|r")
 
 local icon = f:CreateTexture(nil, "ARTWORK")
 icon:SetSize(36, 36)
@@ -872,6 +882,13 @@ local function RecordTaxi() -- runs when you open a flight master map
 end
 
 ev:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
+  if event ~= "ADDON_LOADED" and Retired() then
+    if event == "PLAYER_ENTERING_WORLD" and db and not db.noticed then
+      db.noticed = true
+      Say(HEADWAY_NOTE .. " Wayfaring has stepped aside, so Headway's window and arrow are the ones you will see.")
+    end
+    return
+  end
   if event == "TAXIMAP_OPENED" then return RecordTaxi() end
   if event == "ADDON_LOADED" then
     if a1 ~= "Wayfaring" then return end
@@ -902,6 +919,10 @@ C_Timer.NewTicker(2, Learn)
 ------------------------------------------------------------
 SLASH_WAYFARING1 = "/wayfaring"
 SlashCmdList["WAYFARING"] = function(msg)
+  if Retired() then
+    Say(HEADWAY_NOTE .. " Type /headway to open it.")
+    return
+  end
   local n = tonumber(msg:match("^speed%s+(%d+)"))
   if n then
     db.speed = math.max(4, math.min(n, 40))

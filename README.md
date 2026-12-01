@@ -1,5 +1,7 @@
 # Wayfaring
 
+> **Wayfaring is now part of [Headway](https://github.com/MrSelkies/Headway).** From 3.6.0 it steps aside whenever Headway is loaded. Your learned subzone spots are imported into Headway on first load.
+
 A WoW Forever addon (Interface 16001) that tracks the Eastern Kingdoms and Kalimdor subzones you still need for the Explorer / Adventure Legacy points.
 
 ## Features

@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Wayfaring
-## Notes: Explore achievement tracker with quickest-route help, map pins, an arrow, and group sharing. Type /wayfaring.
+## Notes: Explore achievement tracker with quickest-route help, map pins, an arrow, and group sharing. Now part of Headway; steps aside when Headway is loaded. Type /wayfaring.
 ## Author: Remedyxz
-## Version: 3.5.0
+## Version: 3.6.0
 ## IconTexture: Interface\AddOns\Wayfaring\icon.tga
 ## X-Curse-Project-ID: 1845120
 ## SavedVariables: WayfaringDB
