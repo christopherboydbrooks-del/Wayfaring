@@ -114,6 +114,9 @@ end
 -- Quickest route: shortest path over walking, flights, boats and zeppelins
 ------------------------------------------------------------
 local FLY_SPEED, FLY_WAIT = 30, 25 -- yards/sec in the air, seconds waiting and boarding
+-- Flight paths come first: a walk longer than WALK_FREE seconds counts WALK_PENALTY times its real time when
+-- the route is chosen, so a usable flight wins unless walking is far shorter. Times shown stay real.
+local WALK_FREE, WALK_PENALTY = 60, 3
 local SHIP_TIME = 200 -- seconds for a boat or zeppelin, including the wait
 local CONT_MAP = { [0] = 1415, [1] = 1414 } -- world continent id -> map id
 local CONT_NAME = { [0] = "Eastern Kingdoms", [1] = "Kalimdor" }
@@ -335,21 +338,22 @@ local function Route(zl, sl)
   local n = #N
   local function Cost(i, j) -- seconds and how, from stop i to stop j
     local a, b = N[i], N[j]
-    local best, how = math.huge, nil
+    local best, how, real = math.huge, nil, math.huge
     if a.cont == b.cont then
-      best, how = Dist(a.x, a.y, b.x, b.y) / walk, "walk"
+      real = Dist(a.x, a.y, b.x, b.y) / walk
+      best, how = real > WALK_FREE and real * WALK_PENALTY or real, "walk"
       if a.kind == "fp" and b.kind == "fp" then
         local t = FLY_WAIT + Dist(a.x, a.y, b.x, b.y) / FLY_SPEED
-        if t < best then best, how = t, "fly" end
+        if t < best then best, how, real = t, "fly", t end
       end
     end
-    if ship[i] and ship[i][j] and SHIP_TIME < best then best, how = SHIP_TIME, ship[i][j] end
-    return best, how
+    if ship[i] and ship[i][j] and SHIP_TIME < best then best, how, real = SHIP_TIME, ship[i][j], SHIP_TIME end
+    return best, how, real
   end
 
-  local T, prev, how, done = {}, {}, {}, {}
+  local T, R, prev, how, done = {}, {}, {}, {}, {}
   for i = 1, n do T[i] = math.huge end
-  T[1] = 0
+  T[1], R[1] = 0, 0
   for _ = 1, n do
     local u, bu = nil, math.huge
     for i = 1, n do if not done[i] and T[i] < bu then u, bu = i, T[i] end end
@@ -357,8 +361,8 @@ local function Route(zl, sl)
     done[u] = true
     for v = 1, n do
       if not done[v] then
-        local c, h = Cost(u, v)
-        if bu + c < T[v] then T[v], prev[v], how[v] = bu + c, u, h end
+        local c, h, r = Cost(u, v)
+        if bu + c < T[v] then T[v], R[v], prev[v], how[v] = bu + c, R[u] + r, u, h end
       end
     end
   end
@@ -393,8 +397,8 @@ local function Route(zl, sl)
   for _, st in ipairs(steps) do
     if st.node then target = st break end
   end
-  local summary = "Quickest: " .. Mins(T[2]) .. ", " .. (#path - 2) .. " stop" .. (#path - 2 == 1 and "" or "s") .. " on the way."
-  return { steps = steps, here = here, summary = summary, total = T[2], target = target }
+  local summary = "Flight paths first: " .. Mins(R[2]) .. ", " .. (#path - 2) .. " stop" .. (#path - 2 == 1 and "" or "s") .. " on the way."
+  return { steps = steps, here = here, summary = summary, total = R[2], target = target }
 end
 
 local function Hint(zl, sl) -- short line shown under the list
